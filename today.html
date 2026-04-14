@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ecd9">
+  <title>Atlas Today</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero__frame"></div>
+      <div class="hero__topline">
+        <p class="eyebrow">atlas</p>
+        <details class="hero__toggle">
+          <summary>Why today matters</summary>
+          <div class="hero__toggle-body">
+            <p>The system should not pretend the first rung is already known. Today establishes the real starting point.</p>
+            <p>Every later week should be generated from the baseline and from the next Sunday that has to be earned.</p>
+            <p>This baseline becomes the authority the rest of the ladder is built from.</p>
+          </div>
+        </details>
+      </div>
+      <h1>atlas today</h1>
+      <p class="hero__summary">Baseline day setup, Sunday context, and the exact test battery that establishes rung one.</p>
+      <div class="hero__band hero__band--status hero__band--compact">
+        <div><p class="hero__band-label">Week</p><p id="week-value" class="hero__band-value"></p></div>
+        <div><p class="hero__band-label">Day</p><p id="day-value" class="hero__band-value"></p></div>
+        <div><p class="hero__band-label">Date</p><p id="date-value" class="hero__band-value"></p></div>
+      </div>
+    </header>
+
+    <section class="vault-card">
+      <div class="section-title">
+        <p class="kicker">Morning Inputs</p>
+        <h2>Open the day cleanly</h2>
+      </div>
+      <div class="form-grid">
+        <label class="field"><span>Bodyweight</span><input id="bodyweight" type="text" placeholder="e.g. 192 lb"></label>
+        <label class="field"><span>Sleep hours</span><input id="sleep-hours" type="text" placeholder="e.g. 7.5"></label>
+        <label class="field"><span>Sleep quality</span><input id="sleep-quality" type="text" placeholder="1-10"></label>
+        <label class="field"><span>Supplements</span><input id="supplements" type="text" placeholder="Creatine, D3, magnesium"></label>
+        <label class="field field--full"><span>Joint scan</span><textarea id="joints" rows="3" placeholder="Wrists, elbows, shoulders, hip, knees, Achilles"></textarea></label>
+      </div>
+      <button id="save-day" class="action-button">Save Day Setup</button>
+    </section>
+
+    <section class="vault-card">
+      <div class="section-title">
+        <p class="kicker">Week 1 Ladder</p>
+        <h2>Sunday targets to earn</h2>
+      </div>
+      <div class="summary-ribbon" id="week-targets"></div>
+      <div class="list-panel" id="target-details"></div>
+    </section>
+
+    <section class="vault-card" id="baseline-card">
+      <div class="section-title">
+        <p class="kicker">Baseline Battery</p>
+        <h2>Test order for rung one</h2>
+      </div>
+      <div class="list-panel" id="baseline-list"></div>
+      <button id="save-baseline" class="action-button action-button--soft">Save Baseline Scores</button>
+    </section>
+
+    <section class="vault-card">
+      <div class="section-title">
+        <p class="kicker">Monday Template</p>
+        <h2>What Week 1 looks like after baseline</h2>
+      </div>
+      <div class="list-panel" id="day-template"></div>
+    </section>
+
+  </main>
+  <nav class="dock">
+    <a class="dock__item" href="index.html">Front</a><span class="dock__divider"></span>
+    <span class="dock__item dock__item--active">Atlas Today</span><span class="dock__divider"></span>
+    <a class="dock__item" href="food.html">Food</a><span class="dock__divider"></span>
+    <a class="dock__item" href="training.html">Training</a>
+  </nav>
+    <script src="legacy-capsules.js"></script>
+    <script src="simonlife-store.js"></script>
+  <script>
+    const state = SimonLifeStore.load();
+    document.getElementById("week-value").textContent = state.day.week;
+    document.getElementById("day-value").textContent = state.day.day;
+    document.getElementById("date-value").textContent = state.day.date;
+    document.getElementById("bodyweight").value = state.bodyweight || "";
+    document.getElementById("sleep-hours").value = state.sleepHours || "";
+    document.getElementById("sleep-quality").value = state.sleepQuality || "";
+    document.getElementById("supplements").value = state.supplements || "";
+    document.getElementById("joints").value = state.joints || "";
+
+    const targets = [
+      ["compression", "Compression", state.weekTargets.sunday.compression],
+      ["lean", "Lean", state.weekTargets.sunday.lean],
+      ["wall", "Wall", state.weekTargets.sunday.wall],
+      ["negatives", "Negatives", state.weekTargets.sunday.negatives],
+      ["free", "Free", state.weekTargets.sunday.free],
+      ["longRun", "Long run", state.weekTargets.sunday.longRun]
+    ];
+    const targetsRoot = document.getElementById("week-targets");
+    const targetDetailRoot = document.getElementById("target-details");
+    targets.forEach(([key, label, value]) => {
+      const chip = document.createElement("article");
+      chip.className = "summary-chip";
+      chip.innerHTML = `<p class="summary-chip__label">${label}</p><p class="summary-chip__value">${value}</p>`;
+      targetsRoot.appendChild(chip);
+
+      const detail = document.createElement("details");
+      detail.className = "detail-disclosure";
+      detail.innerHTML = `
+        <summary>${label}</summary>
+        <p class="detail-disclosure__hint">${state.sundayDescriptions[key] || ""}</p>
+      `;
+      targetDetailRoot.appendChild(detail);
+    });
+
+    const battery = [
+      ["compression", "Compression", "Enter best hold in seconds"],
+      ["lean", "Lean", "Enter best hold in seconds"],
+      ["pikePushUps", "Pike Push-Ups", "Enter clean max reps"],
+      ["ohp", "OHP", "Enter load and reps"],
+      ["wallHold", "Wall Hold", "Enter hold in seconds"],
+      ["negatives", "Controlled Negatives", "Enter clean rep count"],
+      ["freestanding", "Freestanding Hold", "Enter hold in seconds"],
+      ["runTolerance", "Run Tolerance", "Enter minutes:seconds or full cardio note"]
+    ];
+    const root = document.getElementById("baseline-list");
+    battery.forEach(([key, label, note]) => {
+      const definition = state.exerciseDefinitions[key];
+      const row = document.createElement("article");
+      row.className = "obligation";
+      row.innerHTML = `
+        <div>
+          <p class="obligation__label">${label}</p>
+          <p class="obligation__note">${note}</p>
+          <details class="detail-disclosure">
+            <summary>${definition.short}</summary>
+            <div class="detail-disclosure__body">${definition.detail}</div>
+          </details>
+        </div>
+        <label class="inline-field">
+          <span class="sr-only">${label}</span>
+          <input data-baseline-key="${key}" type="text" value="${state.baseline[key] || ""}" placeholder="Enter result">
+        </label>
+      `;
+      root.appendChild(row);
+    });
+
+    const template = [
+      ["Morning", "morning.html", state.dayBlocks.morning],
+      ["Midday", "afternoon.html", state.dayBlocks.midday],
+      ["Evening", "evening.html", state.dayBlocks.evening]
+    ];
+    const templateRoot = document.getElementById("day-template");
+    template.forEach(([label, href, entries]) => {
+      const link = document.createElement("a");
+      link.className = "block-link";
+      link.href = href;
+      link.innerHTML = `
+        <article class="action program-card">
+          <div class="program-card__top">
+            <h3>${label}</h3>
+            <p class="program-card__meta">Tap to log</p>
+          </div>
+          ${entries.map((entry) => `
+            <div class="program-card__entry">
+              <p class="program-card__label">${entry.exercise}</p>
+              <p class="program-card__note">Target: ${entry.target} | Load: ${entry.load}</p>
+              <p class="program-card__note">Log: ${entry.logHint}</p>
+            </div>
+          `).join("")}
+        </article>
+      `;
+      templateRoot.appendChild(link);
+    });
+
+    if (state.baselineComplete) {
+      document.getElementById("baseline-card").style.display = "none";
+    }
+
+    document.getElementById("save-day").addEventListener("click", () => {
+      SimonLifeStore.update((s) => {
+        s.bodyweight = document.getElementById("bodyweight").value.trim();
+        s.sleepHours = document.getElementById("sleep-hours").value.trim();
+        s.sleepQuality = document.getElementById("sleep-quality").value.trim();
+        s.supplements = document.getElementById("supplements").value.trim();
+        s.joints = document.getElementById("joints").value.trim();
+      });
+      document.getElementById("save-day").textContent = "Saved";
+    });
+
+    document.getElementById("save-baseline").addEventListener("click", () => {
+      const fields = [...document.querySelectorAll("[data-baseline-key]")];
+      SimonLifeStore.update((s) => {
+        fields.forEach((field) => {
+          s.baseline[field.dataset.baselineKey] = field.value.trim();
+        });
+        s.baselineComplete = true;
+      });
+      document.getElementById("save-baseline").textContent = "Baseline Saved";
+      document.getElementById("baseline-card").style.display = "none";
+    });
+  </script>
+</body>
+</html>

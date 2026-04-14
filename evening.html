@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ecd9">
+  <title>Atlas Evening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero__frame"></div>
+      <p class="eyebrow">atlas</p>
+      <h1>Evening</h1>
+      <p class="hero__summary">Run, accessories, and the closing work of the day.</p>
+    </header>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Program</p><h2>Evening block</h2></div>
+      <div class="list-panel" id="routine-list"></div>
+    </section>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Exercise Details</p><h2>Pick the exercise you actually did</h2></div>
+      <div class="exercise-picker" id="exercise-picker"></div>
+    </section>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Voice log</p><h2>What did you actually do?</h2></div>
+      <div class="voice-strip">
+        <button id="routine-voice" class="action-button action-button--soft">Tap to talk</button>
+        <p class="voice-strip__copy">Say the run or accessory work. Example: "easy treadmill run 30 minutes nasal mostly".</p>
+      </div>
+      <div class="form-grid">
+        <label class="field field--full"><span>Exercise</span><input id="exercise" type="text" placeholder="Tap an exercise above"></label>
+        <div class="field field--full">
+          <span id="exercise-detail-label">Exercise details</span>
+          <div class="form-grid" id="detail-fields"></div>
+        </div>
+        <label class="field field--full"><span>Notes</span><textarea id="notes" rows="3" placeholder="nasal mostly, hard finish, no calf pain"></textarea></label>
+      </div>
+      <button id="save-routine" class="action-button">Add Evening Entry</button>
+    </section>
+  </main>
+  <nav class="dock">
+    <a class="dock__item" href="afternoon.html">Afternoon</a><span class="dock__divider"></span>
+    <span class="dock__item dock__item--active">Evening</span><span class="dock__divider"></span>
+    <a class="dock__item" href="graphs.html">Graphs</a><span class="dock__divider"></span>
+    <a class="dock__item" href="close-capsule.html">Close</a>
+  </nav>
+    <script src="legacy-capsules.js"></script>
+    <script src="simonlife-store.js"></script>
+  <script src="voice.js"></script>
+  <script>
+    const state = SimonLifeStore.load();
+    let selectedProfile = null;
+    const list = document.getElementById("routine-list");
+    state.dayBlocks.evening.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = "action";
+      row.innerHTML = `<h3>${item.exercise}</h3><p>Target: ${item.target}</p><p>Load: ${item.load}</p><p>${item.logHint}</p><p class="program-card__cta">Tap below to log details</p>`;
+      list.appendChild(row);
+    });
+    const picker = document.getElementById("exercise-picker");
+    const detailFields = document.getElementById("detail-fields");
+    const exerciseField = document.getElementById("exercise");
+    function renderProfile(profileId, label) {
+      selectedProfile = profileId;
+      exerciseField.value = label;
+      const profile = state.exerciseProfiles[profileId];
+      document.getElementById("exercise-detail-label").textContent = profile.name;
+      detailFields.innerHTML = "";
+      profile.fields.forEach((field) => {
+        const wrapper = document.createElement("label");
+        wrapper.className = "field";
+        wrapper.innerHTML = `<span>${field.label}</span><input data-detail-key="${field.key}" type="text" placeholder="${field.placeholder}">`;
+        detailFields.appendChild(wrapper);
+      });
+      [...picker.querySelectorAll(".exercise-chip")].forEach((node) => {
+        node.classList.toggle("is-active", node.dataset.profile === profileId);
+      });
+    }
+    state.dayBlocks.evening.forEach((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "exercise-chip";
+      button.dataset.profile = item.profile;
+      button.innerHTML = `<p class="exercise-chip__name">${item.exercise}</p><p class="exercise-chip__meta">${item.target} | ${item.load}</p>`;
+      button.addEventListener("click", () => renderProfile(item.profile, item.exercise));
+      picker.appendChild(button);
+    });
+    renderProfile(state.dayBlocks.evening[0].profile, state.dayBlocks.evening[0].exercise);
+    SimonLifeVoice.attach("routine-voice", "exercise", {
+      buttonLabel: "Tap to talk",
+      onResult(transcript) {
+        document.getElementById("notes").value = transcript;
+      }
+    });
+    document.getElementById("save-routine").addEventListener("click", () => {
+      const exercise = document.getElementById("exercise").value.trim();
+      const details = {};
+      [...document.querySelectorAll("[data-detail-key]")].forEach((field) => {
+        details[field.dataset.detailKey] = field.value.trim();
+      });
+      const notes = document.getElementById("notes").value.trim();
+      if (!exercise) return;
+      const summary = Object.values(details).filter(Boolean).join(" | ");
+      SimonLifeStore.update((s) => {
+        s.training.push({ exercise: `[Evening] ${exercise}`, profile: selectedProfile, details, summary, notes });
+      });
+      document.getElementById("notes").value = "";
+      [...document.querySelectorAll("[data-detail-key]")].forEach((field) => field.value = "");
+      document.getElementById("save-routine").textContent = "Evening Entry Added";
+    });
+  </script>
+</body>
+</html>

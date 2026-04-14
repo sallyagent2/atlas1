@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ecd9">
+  <title>Atlas Graphs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero__frame"></div>
+      <p class="eyebrow">atlas</p>
+      <h1>atlas graphs</h1>
+      <p class="hero__summary">Four panes: push, pull, core, and cardio. The graph engine now carries older capsule history forward and overlays calorie and bodyweight ghosts.</p>
+    </header>
+    <section class="graph-grid">
+      <article class="graph-card"><h2>Push</h2><div class="graph-canvas ghost-lines" id="graph-push"></div><p id="push-copy">Ghosts: calories + bodyweight</p></article>
+      <article class="graph-card"><h2>Pull</h2><div class="graph-canvas ghost-lines" id="graph-pull"></div><p id="pull-copy">Ghosts: calories + bodyweight</p></article>
+      <article class="graph-card"><h2>Core</h2><div class="graph-canvas ghost-lines" id="graph-core"></div><p id="core-copy">Ghosts: calories + bodyweight</p></article>
+      <article class="graph-card"><h2>Cardio</h2><div class="graph-canvas ghost-lines" id="graph-cardio"></div><p id="cardio-copy">Ghosts: calories + bodyweight</p></article>
+    </section>
+  </main>
+  <nav class="dock">
+    <a class="dock__item" href="index.html">Front</a><span class="dock__divider"></span>
+    <a class="dock__item" href="training.html">Training</a><span class="dock__divider"></span>
+    <span class="dock__item dock__item--active">Graphs</span><span class="dock__divider"></span>
+    <a class="dock__item" href="close-capsule.html">Close</a>
+  </nav>
+    <script src="legacy-capsules.js"></script>
+    <script src="simonlife-store.js"></script>
+  <script>
+    function pointsFor(values, width, height, max) {
+      return values.map((value, index) => {
+        const x = 18 + index * ((width - 36) / Math.max(values.length - 1, 1));
+        const y = height - 14 - ((value || 0) / max) * (height - 28);
+        return `${x},${y}`;
+      }).join(" ");
+    }
+
+    function draw(containerId, model) {
+      const root = document.getElementById(containerId);
+      const width = 280;
+      const height = 120;
+      const max = Math.max(...[...model.values, ...model.caloriesGhost, ...model.bodyweightGhost].filter((value) => Number.isFinite(value)), 1);
+      const points = pointsFor(model.values, width, height, max);
+      const caloriesGhost = pointsFor(model.caloriesGhost, width, height, max);
+      const bodyweightGhost = pointsFor(model.bodyweightGhost, width, height, max);
+      root.innerHTML = `
+        <svg class="graph-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+          <polyline class="graph-svg__ghost graph-svg__ghost--calories" points="${caloriesGhost}" />
+          <polyline class="graph-svg__ghost graph-svg__ghost--bodyweight" points="${bodyweightGhost}" />
+          <polyline class="graph-svg__line" points="${points}" />
+          ${model.values.map((value, index) => {
+            const x = 18 + index * ((width - 36) / Math.max(model.values.length - 1, 1));
+            const y = height - 14 - ((value || 0) / max) * (height - 28);
+            return `<circle class="graph-svg__dot" cx="${x}" cy="${y}" r="3.5"></circle>`;
+          }).join("")}
+        </svg>
+      `;
+    }
+
+    const state = SimonLifeStore.load();
+    const graphs = SimonLifeStore.getGraphModel(state);
+    const byKey = Object.fromEntries(graphs.map((item) => [item.key, item]));
+
+    draw("graph-push", byKey.push);
+    draw("graph-pull", byKey.pull);
+    draw("graph-core", byKey.core);
+    draw("graph-cardio", byKey.cardio);
+
+    document.getElementById("push-copy").textContent = `${byKey.push.historyCount} continuity days loaded, with calories and bodyweight ghosted behind push.`;
+    document.getElementById("pull-copy").textContent = byKey.pull.copy;
+    document.getElementById("core-copy").textContent = byKey.core.copy;
+    document.getElementById("cardio-copy").textContent = byKey.cardio.copy;
+  </script>
+</body>
+</html>

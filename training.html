@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ecd9">
+  <title>Atlas Training</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero__frame"></div>
+      <p class="eyebrow">atlas</p>
+      <h1>Training</h1>
+      <p class="hero__summary">Record what you actually did: exercise, load, reps or seconds, and keep the day anchored to the baseline battery.</p>
+    </header>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Quick Entry</p><h2>Add training</h2></div>
+      <div class="voice-strip">
+        <button id="training-voice" class="action-button action-button--soft">Tap to talk</button>
+        <p class="voice-strip__copy">Say something like "planchette push-ups 16 bodyweight clean" and it will land in the training fields.</p>
+      </div>
+      <div class="form-grid">
+        <label class="field field--full"><span>Exercise</span><input id="exercise" type="text" placeholder="e.g. weighted sit-ups"></label>
+        <label class="field"><span>Load</span><input id="load" type="text" placeholder="27 lb"></label>
+        <label class="field"><span>Reps / seconds</span><input id="reps" type="text" placeholder="40 or 0:45"></label>
+        <label class="field field--full"><span>Notes</span><textarea id="training-notes" rows="3" placeholder="Clean, strict, wrist okay, etc."></textarea></label>
+      </div>
+      <button id="add-training" class="action-button">Add Training</button>
+    </section>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Programmed work</p><h2>Week 1 Monday build</h2></div>
+      <div class="list-panel" id="program-list"></div>
+    </section>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Baseline battery</p><h2>Expected first-day entries</h2></div>
+      <div class="summary-ribbon" id="baseline-ribbon"></div>
+    </section>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Today's log</p><h2>Training entries</h2></div>
+      <div class="list-panel" id="training-list"></div>
+    </section>
+  </main>
+  <nav class="dock">
+    <a class="dock__item" href="index.html">Front</a><span class="dock__divider"></span>
+    <a class="dock__item" href="food.html">Food</a><span class="dock__divider"></span>
+    <span class="dock__item dock__item--active">Training</span><span class="dock__divider"></span>
+    <a class="dock__item" href="graphs.html">Graphs</a>
+  </nav>
+    <script src="legacy-capsules.js"></script>
+    <script src="simonlife-store.js"></script>
+  <script src="voice.js"></script>
+  <script>
+    const baseline = ["Compression", "Lean", "Pike Push-Ups", "OHP", "Wall Hold", "Controlled Negatives", "Freestanding", "Run"];
+    const state = SimonLifeStore.load();
+    const ribbon = document.getElementById("baseline-ribbon");
+    baseline.forEach((label) => {
+      const chip = document.createElement("article");
+      chip.className = "summary-chip";
+      chip.innerHTML = `<p class="summary-chip__label">${label}</p><p class="summary-chip__value">Baseline</p>`;
+      ribbon.appendChild(chip);
+    });
+
+    const program = [
+      ["Morning", state.weekTargets.monday.morning.join(" | ")],
+      ["Afternoon", state.weekTargets.monday.midday.join(" | ")],
+      ["Evening", state.weekTargets.monday.evening.join(" | ")]
+    ];
+    const programList = document.getElementById("program-list");
+    program.forEach(([label, note]) => {
+      const row = document.createElement("article");
+      row.className = "action";
+      row.innerHTML = `<h3>${label}</h3><p>${note}</p>`;
+      programList.appendChild(row);
+    });
+
+    SimonLifeVoice.attach("training-voice", "exercise", {
+      buttonLabel: "Tap to talk",
+      onResult(transcript) {
+        const amountMatch = transcript.match(/(\d+(?:\.\d+)?(?:\s*x\s*\d+(?:\.\d+)?)?|\d+:\d+)/i);
+        const loadMatch = transcript.match(/\b(\d+(?:\.\d+)?\s?(?:lb|lbs|kg)|bodyweight|bw)\b/i);
+        if (amountMatch && !document.getElementById("reps").value) {
+          document.getElementById("reps").value = amountMatch[1];
+        }
+        if (loadMatch && !document.getElementById("load").value) {
+          document.getElementById("load").value = loadMatch[1];
+        }
+      }
+    });
+
+    function render() {
+      const latest = SimonLifeStore.load();
+      const list = document.getElementById("training-list");
+      list.innerHTML = "";
+      if (!latest.training.length) {
+        list.innerHTML = "<article class=\"action\"><h3>No training logged yet</h3><p>Add the baseline tests or today&apos;s exercises here.</p></article>";
+        return;
+      }
+      latest.training.forEach((item, idx) => {
+        const row = document.createElement("article");
+        row.className = "obligation";
+        row.innerHTML = `<div><p class="obligation__label">${item.exercise}</p><p class="obligation__note">${item.summary || item.reps || "Logged"}</p><p class="obligation__note">${item.notes || "No notes"}</p><p class="obligation__note">Entry ${idx + 1}</p></div><p class="obligation__amount">${item.load || item.reps || "Logged"}</p>`;
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("add-training").addEventListener("click", () => {
+      const exercise = document.getElementById("exercise").value.trim();
+      const load = document.getElementById("load").value.trim();
+      const reps = document.getElementById("reps").value.trim();
+      const notes = document.getElementById("training-notes").value.trim();
+      if (!exercise || !reps) return;
+      SimonLifeStore.update((s) => {
+        s.training.push({ exercise, load, reps, notes });
+      });
+      document.getElementById("exercise").value = "";
+      document.getElementById("load").value = "";
+      document.getElementById("reps").value = "";
+      document.getElementById("training-notes").value = "";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

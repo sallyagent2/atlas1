@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ecd9">
+  <title>Atlas Food</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero__frame"></div>
+      <p class="eyebrow">atlas</p>
+      <h1>Food</h1>
+      <p class="hero__summary">Fast voice capture for the capsule. Say what you ate, save it, and carry on.</p>
+    </header>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Quick Entry</p><h2>One food entry at a time</h2></div>
+      <div class="voice-strip">
+        <button id="food-voice" class="action-button action-button--soft">Tap to talk</button>
+        <p class="voice-strip__copy">Say the full entry naturally. Example: "half a cup of granola, half a cup of yogurt, half a cup of milk" or "six ounces of trimmed strip loin".</p>
+      </div>
+      <div class="tag-row" id="food-tags"></div>
+      <div class="form-grid">
+        <label class="field field--full"><span>What you ate</span><textarea id="food-entry" rows="4" placeholder="e.g. half a cup of granola, half a cup of yogurt, half a cup of milk"></textarea></label>
+      </div>
+      <div class="action-list">
+        <article class="action">
+          <h3>Common pattern</h3>
+          <p>Recent capsule style suggests repeated simple entries through the day rather than one giant food log. That is what this page is built for.</p>
+        </article>
+      </div>
+      <button id="add-food" class="action-button">Save Food Entry</button>
+    </section>
+    <section class="vault-card">
+      <div class="section-title"><p class="kicker">Today's log</p><h2>Food entries</h2></div>
+      <div class="list-panel" id="food-list"></div>
+    </section>
+  </main>
+  <nav class="dock">
+    <a class="dock__item" href="index.html">Front</a><span class="dock__divider"></span>
+    <a class="dock__item" href="today.html">Atlas Today</a><span class="dock__divider"></span>
+    <span class="dock__item dock__item--active">Food</span><span class="dock__divider"></span>
+    <a class="dock__item" href="training.html">Training</a>
+  </nav>
+    <script src="legacy-capsules.js"></script>
+    <script src="simonlife-store.js"></script>
+  <script src="voice.js"></script>
+  <script>
+    const quickTags = [
+      "granola",
+      "yogurt",
+      "milk",
+      "strip loin",
+      "eggs",
+      "protein shake",
+      "sardines",
+      "banana",
+      "berries",
+      "rice"
+    ];
+
+    const tagRoot = document.getElementById("food-tags");
+    quickTags.forEach((tag) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tag-chip";
+      button.textContent = tag;
+      button.addEventListener("click", () => {
+        const field = document.getElementById("food-entry");
+        field.value = field.value ? `${field.value}, ${tag}` : tag;
+        field.focus();
+      });
+      tagRoot.appendChild(button);
+    });
+
+    SimonLifeVoice.attach("food-voice", "food-entry", {
+      buttonLabel: "Tap to talk",
+      onResult() {}
+    });
+
+    function render() {
+      const state = SimonLifeStore.load();
+      const list = document.getElementById("food-list");
+      list.innerHTML = "";
+      if (!state.food.length) {
+        list.innerHTML = '<article class="action"><h3>No food logged yet</h3><p>Add each item as you eat it so the capsule closes cleanly later.</p></article>';
+        return;
+      }
+      state.food.forEach((item, idx) => {
+        const row = document.createElement("article");
+        row.className = "obligation";
+        row.innerHTML = `<div><p class="obligation__label">Entry ${idx + 1}</p><p class="obligation__note">${item.entry}</p></div><p class="obligation__amount">${item.time || "Saved"}</p>`;
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("add-food").addEventListener("click", () => {
+      const entry = document.getElementById("food-entry").value.trim();
+      if (!entry) return;
+      const stamp = new Date();
+      const time = stamp.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      SimonLifeStore.update((s) => {
+        s.food.push({ entry, time });
+      });
+      document.getElementById("food-entry").value = "";
+      document.getElementById("add-food").textContent = "Saved";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
